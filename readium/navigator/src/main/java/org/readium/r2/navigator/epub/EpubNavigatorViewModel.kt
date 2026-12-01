@@ -105,7 +105,8 @@ internal class EpubNavigatorViewModel(
         ReadiumCss(
             rsProperties = config.readiumCssRsProperties,
             fontFamilyDeclarations = config.fontFamilyDeclarations,
-            assetsBaseHref = WebViewServer.assetsBaseHref
+            assetsBaseHref = WebViewServer.assetsBaseHref,
+            androidResourceUrl = { WebViewServer.androidResourceUrl(application.resources, it) }
         ).update(settings.value, useReadiumCssFontSize = config.useReadiumCssFontSize)
     )
 
@@ -374,6 +375,7 @@ internal class EpubNavigatorViewModel(
                     application,
                     publication,
                     servedAssets = config.servedAssets,
+                    servedAndroidResources = config.servedAndroidResources,
                     disableSelectionWhenProtected = config.disableSelectionWhenProtected,
                     onResourceLoadFailed = { url, error ->
                         listener?.onResourceLoadFailed(url, error)

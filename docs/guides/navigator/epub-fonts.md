@@ -119,6 +119,36 @@ epubPreferencesEditor.fontFamily
     )
 ```
 
+## Android font resources
+
+Instead of copying font files to your app `assets`, you can use the font files from your Android `res/font` folder. Pass the font resource ID to `addSource()`:
+
+```kotlin
+val FontFamily.Companion.ROBOTO_MONO: FontFamily get() = FontFamily("Roboto Mono")
+
+EpubNavigatorFactory(...).createFragmentFactory(
+    ...,
+    configuration = EpubNavigatorFactory.Configuration {
+        addFontFamilyDeclaration(FontFamily.ROBOTO_MONO) {
+            addFontFace {
+                addSource(R.font.roboto_mono_regular, preload = true)
+                setFontStyle(FontStyle.NORMAL)
+                setFontWeight(FontWeight.NORMAL)
+            }
+            addFontFace {
+                addSource(R.font.roboto_mono_bold)
+                setFontStyle(FontStyle.NORMAL)
+                setFontWeight(FontWeight.BOLD)
+            }
+        }
+    }
+)
+```
+
+The navigator serves the font resources used in font face declarations automatically, so you don't need to add them to `servedAndroidResources`.
+
+:warning: The resource must be a font file, such as `.ttf` or `.otf`. XML font families from `res/font` are not supported. Sources that are not file-backed resources are ignored.
+
 ## Android Downloadable Fonts
 
 Android [Downloadable Fonts](https://developer.android.com/guide/topics/ui/look-and-feel/downloadable-fonts) are not yet supported. Please open a new issue if you want to contribute this feature to Readium.
