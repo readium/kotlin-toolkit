@@ -181,11 +181,12 @@ internal class WebViewServer(
                 ?.apply { allowCors() }
         }
 
+        // Request is for an unknown or non-served app resource.
         val error = ReadError.Decoding(
-            "Attempted to load an unknown app resource from $url"
+            "Attempted to load an unknown or non-served app resource from $url"
         )
         onResourceLoadFailed(url, error)
-        return serveErrorResponse() // Request is for an app resource.
+        return serveErrorResponse()
     }
 
     /**

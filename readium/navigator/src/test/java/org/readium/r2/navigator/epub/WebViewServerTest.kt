@@ -17,6 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.readium.r2.navigator.R
 import org.readium.r2.navigator.epub.css.ReadiumCss
+import org.readium.r2.navigator.epub.css.androidResourceSourceIds
+import org.readium.r2.navigator.epub.css.buildFontFamilyDeclaration
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Manifest
 import org.readium.r2.shared.publication.Metadata
@@ -107,6 +109,32 @@ class WebViewServerTest {
         assertEquals(AbsoluteUrl("${WebViewServer.resourcesBaseHref}$path")!!, failures.single())
     }
 
+    @Test
+    @Suppress("ResourceType")
+    fun `Serve an Android resource used only as a font source`() {
+        val fontPath = "drawable/readium_media_notification_fastforward.xml"
+        val unlistedPath = "drawable/readium_media_notification_rewind.xml"
+        val declarations = listOf(
+            buildFontFamilyDeclaration("Family", alternates = emptyList()) {
+                addFontFace {
+                    addSource(R.drawable.readium_media_notification_fastforward)
+                }
+            }
+        )
+        val failures = mutableListOf<Url>()
+        val server = server(
+            servedAndroidResources = emptyList<Int>() + declarations.androidResourceSourceIds(),
+            failures = failures
+        )
+
+        val response = assertNotNull(server.shouldInterceptRequest(request(WebViewServer.resourcesBaseHref, fontPath), css()))
+        assertTrue(failures.isEmpty())
+        assertEquals(200, response.statusCode)
+
+        assertNotNull(server.shouldInterceptRequest(request(WebViewServer.resourcesBaseHref, unlistedPath), css()))
+        assertEquals(AbsoluteUrl("${WebViewServer.resourcesBaseHref}$unlistedPath")!!, failures.single())
+    }
+
     private fun server(
         servedAssets: List<String> = emptyList(),
         servedAndroidResources: List<Int> = emptyList(),
@@ -121,7 +149,10 @@ class WebViewServerTest {
             onResourceLoadFailed = { url, _ -> failures.add(url) }
         )
 
-    private fun css(): ReadiumCss = ReadiumCss(assetsBaseHref = WebViewServer.assetsBaseHref)
+    private fun css(): ReadiumCss = ReadiumCss(
+        assetsBaseHref = WebViewServer.assetsBaseHref,
+        androidResourceUrl = { null }
+    )
 
     private fun request(baseHref: AbsoluteUrl, path: String): WebResourceRequest =
         object : WebResourceRequest {

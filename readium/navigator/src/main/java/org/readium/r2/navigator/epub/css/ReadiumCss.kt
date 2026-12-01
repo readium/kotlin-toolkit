@@ -14,7 +14,14 @@ import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.util.Url
+import timber.log.Timber
 
+/**
+ * @param fontFamilyDeclarations Font declarations as configured, which may contain unresolved
+ * Android resource sources.
+ * @param androidResourceUrl Returns the served URL of an Android resource, or `null` when it
+ * cannot be served. Used to resolve the Android resource sources of [fontFamilyDeclarations].
+ */
 @ExperimentalReadiumApi
 internal data class ReadiumCss(
     val layout: Layout = Layout(language = null, Layout.Stylesheets.Default, ReadingProgression.LTR),
@@ -23,6 +30,7 @@ internal data class ReadiumCss(
     val fontFamilyDeclarations: List<FontFamilyDeclaration> = emptyList(),
     val googleFonts: List<FontFamily> = emptyList(),
     val assetsBaseHref: Url,
+    val androidResourceUrl: (resId: Int) -> Url?,
 ) {
 
     /**
@@ -117,14 +125,24 @@ internal data class ReadiumCss(
     }
 
     /**
+     * Font faces of the declared font families, with every source resolved to the URL loaded by
+     * the web view.
+     *
+     * Unresolvable sources are dropped, as are font faces left without sources.
+     */
+    private val resolvedFontFaces: List<FontFaceDeclaration> by lazy {
+        fontFamilyDeclarations
+            .flatMap { it.fontFaces }
+            .mapNotNull { it.resolveSources() }
+    }
+
+    /**
      * Generates the font face declarations from the declared font families.
      */
     private val fontsInjectableCss: List<String> by lazy {
         buildList {
             addAll(
-                fontFamilyDeclarations
-                    .flatMap { it.fontFaces }
-                    .map { it.toCss(::normalizeAssetUrl) }
+                resolvedFontFaces.map { it.toCss() }
             )
 
             if (googleFonts.isNotEmpty()) {
@@ -143,13 +161,39 @@ internal data class ReadiumCss(
     }
 
     private val fontsInjectableLinks: List<String> by lazy {
-        fontFamilyDeclarations
-            .flatMap { it.fontFaces }
-            .flatMap { it.links(::normalizeAssetUrl) }
+        resolvedFontFaces.flatMap { it.links() }
     }
 
-    private fun normalizeAssetUrl(url: Url): Url =
-        assetsBaseHref.resolve(url)
+    /**
+     * Returns this font face with every source resolved to a [FontFaceSource.Href] holding the
+     * URL loaded by the web view, or `null` when no source can be resolved.
+     *
+     * [FontFaceSource.Href] sources are resolved against [assetsBaseHref], and
+     * [FontFaceSource.AndroidResource] sources through [androidResourceUrl].
+     */
+    private fun FontFaceDeclaration.resolveSources(): FontFaceDeclaration? {
+        val resolvedSources = sources.mapNotNull { source ->
+            when (source) {
+                is FontFaceSource.Href ->
+                    source.copy(href = assetsBaseHref.resolve(source.href))
+                is FontFaceSource.AndroidResource ->
+                    androidResourceUrl(source.resId)
+                        ?.let { FontFaceSource.Href(it, preload = source.preload) }
+                        ?: run {
+                            Timber.w(
+                                "Ignoring font source ${source.resId} of \"$fontFamily\": not a file-backed Android resource"
+                            )
+                            null
+                        }
+            }
+        }
+
+        if (resolvedSources.isEmpty()) {
+            return null
+        }
+
+        return copy(sources = resolvedSources)
+    }
 
     /**
      * Returns whether the [String] receiver has any CSS styles.

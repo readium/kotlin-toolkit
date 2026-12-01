@@ -24,7 +24,7 @@ class AndroidResourceUrlTest {
 
         assertEquals(
             AbsoluteUrl("${WebViewServer.resourcesBaseHref}drawable/readium_media_notification_fastforward.xml")!!,
-            EpubNavigatorFragment.androidResourceUrl(
+            WebViewServer.androidResourceUrl(
                 resources,
                 R.drawable.readium_media_notification_fastforward
             )
@@ -40,7 +40,7 @@ class AndroidResourceUrlTest {
     fun `Return null for an unknown Android resource`() {
         val resources = RuntimeEnvironment.getApplication().resources
 
-        assertNull(EpubNavigatorFragment.androidResourceUrl(resources, 0))
+        assertNull(WebViewServer.androidResourceUrl(resources, 0))
     }
 
     @Test
@@ -48,7 +48,7 @@ class AndroidResourceUrlTest {
         val resources = RuntimeEnvironment.getApplication().resources
 
         assertNull(
-            EpubNavigatorFragment.androidResourceUrl(
+            WebViewServer.androidResourceUrl(
                 resources,
                 R.string.readium_media_notification_channel_name
             )
@@ -66,12 +66,5 @@ class AndroidResourceUrlTest {
                 R.drawable.readium_media_notification_fastforward
             )
         )
-    }
-
-    @Test
-    fun `Return null for an unknown server resource`() {
-        val resources = RuntimeEnvironment.getApplication().resources
-
-        assertNull(WebViewServer.androidResourceUrl(resources, 0))
     }
 }

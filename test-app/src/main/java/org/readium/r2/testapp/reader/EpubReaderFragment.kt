@@ -85,13 +85,6 @@ class EpubReaderFragment : VisualReaderFragment() {
                         // Icon for the annotation side mark, see [annotationMarkTemplate].
                         "annotation-icon.svg"
                     )
-                    // For Roboto Mono font files in Android resources.
-                    servedAndroidResources = listOf(
-                        R.font.roboto_mono_regular,
-                        R.font.roboto_mono_italic,
-                        R.font.roboto_mono_bold,
-                        R.font.roboto_mono_bold_italic
-                    )
 
                     // Enable experimental decorations positioning that places highlights behind
                     // text to improve legibility with opaque decorations.
@@ -120,33 +113,24 @@ class EpubReaderFragment : VisualReaderFragment() {
                     }
 
                     // Declare a custom font family from Android res/font files.
-                    val resources = requireContext().resources
                     addFontFamilyDeclaration(FontFamily.ROBOTO_MONO) {
                         addFontFace {
-                            addSource(
-                                requireNotNull(EpubNavigatorFragment.androidResourceUrl(resources, R.font.roboto_mono_regular))
-                            )
+                            addSource(R.font.roboto_mono_regular)
                             setFontWeight(FontWeight.NORMAL)
                             setFontStyle(FontStyle.NORMAL)
                         }
                         addFontFace {
-                            addSource(
-                                requireNotNull(EpubNavigatorFragment.androidResourceUrl(resources, R.font.roboto_mono_italic))
-                            )
+                            addSource(R.font.roboto_mono_italic)
                             setFontWeight(FontWeight.NORMAL)
                             setFontStyle(FontStyle.ITALIC)
                         }
                         addFontFace {
-                            addSource(
-                                requireNotNull(EpubNavigatorFragment.androidResourceUrl(resources, R.font.roboto_mono_bold))
-                            )
+                            addSource(R.font.roboto_mono_bold)
                             setFontWeight(FontWeight.BOLD)
                             setFontStyle(FontStyle.NORMAL)
                         }
                         addFontFace {
-                            addSource(
-                                requireNotNull(EpubNavigatorFragment.androidResourceUrl(resources, R.font.roboto_mono_bold_italic))
-                            )
+                            addSource(R.font.roboto_mono_bold_italic)
                             setFontWeight(FontWeight.BOLD)
                             setFontStyle(FontStyle.ITALIC)
                         }

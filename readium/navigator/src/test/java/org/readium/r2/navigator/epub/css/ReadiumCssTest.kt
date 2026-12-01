@@ -8,6 +8,7 @@ package org.readium.r2.navigator.epub.css
 
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.readium.r2.navigator.preferences.FontFamily
@@ -29,7 +30,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -74,7 +76,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -119,7 +122,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -150,7 +154,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -181,7 +186,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -225,7 +231,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         // A <link> tag is considered styled.
         assertFalse(
@@ -283,7 +290,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Rtl,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -328,7 +336,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.CjkHorizontal,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -374,7 +383,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.CjkVertical,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -419,7 +429,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -464,7 +475,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -509,7 +521,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -554,7 +567,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -611,7 +625,8 @@ class ReadiumCssTest {
                 FontFamily.SANS_SERIF,
                 FontFamily.SERIF
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -654,6 +669,132 @@ class ReadiumCssTest {
     }
 
     @Test
+    fun `Inject font declarations with Android resource sources`() {
+        val resId = 42
+        val resourceUrl = Url("https://readium_resources/font/regular.otf")!!
+        val sut = ReadiumCss(
+            fontFamilyDeclarations = listOf(
+                buildFontFamilyDeclaration("Regular", alternates = emptyList()) {
+                    addFontFace {
+                        addSource(resId, preload = true)
+                    }
+                }
+            ),
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { id -> resourceUrl.takeIf { id == resId } }
+        )
+
+        val html = sut.injectHtml(
+            """
+                <?xml version="1.0" encoding="utf-8"?>
+                <html xmlns="http://www.w3.org/1999/xhtml">
+                    <head><title>Publication</title></head>
+                    <body></body>
+                </html>
+            """.trimIndent()
+        )
+
+        assertTrue(
+            html.contains("""@font-face { font-family: "Regular"; src: url("$resourceUrl"); }"""),
+            html
+        )
+        assertTrue(
+            html.contains("""<link rel="preload" href="$resourceUrl" as="font" crossorigin="" />"""),
+            html
+        )
+    }
+
+    @Test
+    fun `Leave out an unresolvable Android resource source and keep the valid source of the face`() {
+        val html = injectFonts(
+            buildFontFamilyDeclaration("Family", alternates = emptyList()) {
+                addFontFace {
+                    addSource(RES_UNKNOWN)
+                    addSource(RES_REGULAR)
+                }
+            }
+        )
+
+        assertTrue(
+            html.contains("""@font-face { font-family: "Family"; src: url("$URL_REGULAR"); }"""),
+            html
+        )
+    }
+
+    @Test
+    fun `Omit a font face with only unresolvable sources and inject the other faces of the family`() {
+        val html = injectFonts(
+            buildFontFamilyDeclaration("Family", alternates = emptyList()) {
+                addFontFace {
+                    setFontStyle(FontStyle.ITALIC)
+                    addSource(RES_UNKNOWN, preload = true)
+                }
+                addFontFace {
+                    addSource(RES_REGULAR)
+                }
+            }
+        )
+
+        assertTrue(
+            html.contains("""@font-face { font-family: "Family"; src: url("$URL_REGULAR"); }"""),
+            html
+        )
+        assertEquals(1, html.split("@font-face").size - 1, html)
+        assertFalse(html.contains("""rel="preload""""), html)
+    }
+
+    @Test
+    fun `Inject the font faces of other families unchanged when a source is unresolvable`() {
+        val html = injectFonts(
+            buildFontFamilyDeclaration("Family", alternates = emptyList()) {
+                addFontFace {
+                    addSource(RES_UNKNOWN)
+                }
+            },
+            buildFontFamilyDeclaration("Other", alternates = emptyList()) {
+                addFontFace {
+                    setFontStyle(FontStyle.ITALIC)
+                    setFontWeight(FontWeight.BOLD)
+                    addSource("fonts/Other.otf")
+                    addSource(RES_REGULAR)
+                }
+            }
+        )
+
+        assertTrue(
+            html.contains(
+                """@font-face { font-family: "Other"; src: url("/assets/fonts/Other.otf"), url("$URL_REGULAR"); font-style: italic; font-weight: 700; }"""
+            ),
+            html
+        )
+        assertFalse(html.contains("""font-family: "Family""""), html)
+    }
+
+    @Test
+    fun `Keep the URL and preload link of asset sources next to Android resource sources`() {
+        val html = injectFonts(
+            buildFontFamilyDeclaration("Family", alternates = emptyList()) {
+                addFontFace {
+                    addSource("fonts/Regular.otf", preload = true)
+                }
+                addFontFace {
+                    setFontWeight(FontWeight.BOLD)
+                    addSource(RES_REGULAR)
+                }
+            }
+        )
+
+        assertTrue(
+            html.contains("""@font-face { font-family: "Family"; src: url("/assets/fonts/Regular.otf"); }"""),
+            html
+        )
+        assertTrue(
+            html.contains("""<link rel="preload" href="/assets/fonts/Regular.otf" as="font" crossorigin="" />"""),
+            html
+        )
+    }
+
+    @Test
     fun `Remove existing dir attributes in html and body`() {
         val sut = ReadiumCss(
             layout = Layout(
@@ -661,7 +802,8 @@ class ReadiumCssTest {
                 stylesheets = Layout.Stylesheets.Default,
                 readingProgression = ReadingProgression.LTR
             ),
-            assetsBaseHref = Url("/assets/")!!
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { null }
         )
         assertEquals(
             """
@@ -700,5 +842,27 @@ class ReadiumCssTest {
                 """.trimIndent()
             )
         )
+    }
+
+    private fun injectFonts(vararg fontFamilyDeclarations: FontFamilyDeclaration): String =
+        ReadiumCss(
+            fontFamilyDeclarations = fontFamilyDeclarations.toList(),
+            assetsBaseHref = Url("/assets/")!!,
+            androidResourceUrl = { id -> URL_REGULAR.takeIf { id == RES_REGULAR } }
+        ).injectHtml(
+            """
+                <?xml version="1.0" encoding="utf-8"?>
+                <html xmlns="http://www.w3.org/1999/xhtml">
+                    <head><title>Publication</title></head>
+                    <body></body>
+                </html>
+            """.trimIndent()
+        )
+
+    private companion object {
+        const val RES_REGULAR = 1
+        const val RES_UNKNOWN = 3
+
+        val URL_REGULAR = Url("https://readium_resources/font/regular.ttf")!!
     }
 }
