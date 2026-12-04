@@ -10,10 +10,11 @@
 package org.readium.r2.lcp.service
 
 import org.readium.r2.lcp.LcpAuthenticating
+import org.readium.r2.lcp.LcpPassphraseRepository
 import org.readium.r2.lcp.license.model.LicenseDocument
 import org.readium.r2.lcp.util.sha256Hex
 
-internal class PassphrasesService(private val repository: PassphrasesRepository) {
+internal class PassphrasesService(private val repository: LcpPassphraseRepository) {
 
     suspend fun request(
         license: LicenseDocument,

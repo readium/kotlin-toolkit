@@ -142,6 +142,8 @@ public interface LcpService {
          * @param deviceId Device ID used when registering a license to an LSD server.
          * If not provided, the device ID will be generated as a random UUID and persisted for
          * future sessions.
+         * @param passphraseRepository Supplies and stores the user passphrases that open licenses.
+         * If not provided, they are stored in the toolkit's database.
          */
         public operator fun invoke(
             context: Context,
@@ -149,6 +151,7 @@ public interface LcpService {
             deviceName: String? = null,
             deviceId: String? = null,
             httpClient: HttpClient = DefaultHttpClient(),
+            passphraseRepository: LcpPassphraseRepository? = null,
         ): LcpService? {
             if (!LcpClient.isAvailable()) {
                 return null
@@ -156,7 +159,6 @@ public interface LcpService {
 
             val db = LcpDatabase.getDatabase(context).lcpDao()
             val deviceRepository = DeviceRepository(db)
-            val passphraseRepository = PassphrasesRepository(db)
             val licenseRepository = LicensesRepository(db)
             val device = DeviceService(
                 deviceName = deviceName,
@@ -173,7 +175,9 @@ public interface LcpService {
             // Warms up the CRL cache, so that opening the first publication is not delayed by it.
             crl.preload()
 
-            val passphrases = PassphrasesService(repository = passphraseRepository)
+            val passphrases = PassphrasesService(
+                repository = passphraseRepository ?: PassphrasesRepository(db)
+            )
             return LicensesService(
                 licenses = licenseRepository,
                 crl = crl,

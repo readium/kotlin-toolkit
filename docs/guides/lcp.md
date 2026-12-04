@@ -51,6 +51,27 @@ val lcpService = LcpService(
 ) ?: error("liblcp is missing on the classpath")))
 ```
 
+### Storing the user passphrases yourself
+
+By default, the toolkit saves the hashed passphrase of each license an `LcpAuthenticating` unlocks in its own database, so that the user is not asked again. If your application already holds the user passphrases, for example in a hardware-backed key store, pass your own `LcpPassphraseRepository`. The toolkit then asks it for candidate passphrases and never writes one to its database.
+
+```kotlin
+class InMemoryPassphraseRepository(
+    private val passphrases: suspend () -> List<String>
+) : LcpPassphraseRepository {
+    override suspend fun passphrase(licenseId: String): String? = null
+    override suspend fun passphrases(userId: String): List<String> = emptyList()
+    override suspend fun allPassphrases(): List<String> = passphrases()
+    override suspend fun addPassphrase(passphraseHash: String, licenseId: String, provider: String, userId: String?) {}
+}
+
+val lcpService = LcpService(
+    context = context,
+    assetRetriever = assetRetriever,
+    passphraseRepository = InMemoryPassphraseRepository { myKeyStore.hashedPassphrases() }
+)
+```
+
 ## Acquiring a publication from a License Document (LCPL)
 
 Users need to import a License Document into your application to download the protected publication (`.epub`, `.lcpdf`, or `.lcpa`).
