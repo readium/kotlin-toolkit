@@ -9,24 +9,25 @@
 
 package org.readium.r2.lcp.service
 
+import org.readium.r2.lcp.LcpPassphraseRepository
 import org.readium.r2.lcp.persistence.LcpDao
 import org.readium.r2.lcp.persistence.Passphrase
 
-internal class PassphrasesRepository(private val lcpDao: LcpDao) {
+internal class PassphrasesRepository(private val lcpDao: LcpDao) : LcpPassphraseRepository {
 
-    suspend fun passphrase(licenseId: String): String? {
+    override suspend fun passphrase(licenseId: String): String? {
         return lcpDao.passphrase(licenseId)
     }
 
-    suspend fun passphrases(userId: String): List<String> {
+    override suspend fun passphrases(userId: String): List<String> {
         return lcpDao.passphrases(userId)
     }
 
-    suspend fun allPassphrases(): List<String> {
+    override suspend fun allPassphrases(): List<String> {
         return lcpDao.allPassphrases()
     }
 
-    suspend fun addPassphrase(
+    override suspend fun addPassphrase(
         passphraseHash: String,
         licenseId: String,
         provider: String,

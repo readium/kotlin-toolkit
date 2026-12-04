@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. Take a look
 
 ## [Unreleased]
 
+### Added
+
+#### LCP
+
+* `LcpService` accepts a custom `LcpPassphraseRepository`, to let applications supply the user passphrases from their own storage, such as a hardware-backed key store, instead of the toolkit's database. See [the LCP guide](docs/guides/lcp.md#storing-the-user-passphrases-yourself).
+
 ### Fixed
 
 #### Shared
