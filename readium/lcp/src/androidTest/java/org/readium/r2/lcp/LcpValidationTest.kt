@@ -7,11 +7,16 @@
 package org.readium.r2.lcp
 
 import android.content.Context
-import androidx.room.Room
+import androidx.room3.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -44,6 +49,7 @@ class LcpValidationTest {
     private val testContext: Context = InstrumentationRegistry.getInstrumentation().context
 
     private lateinit var database: LcpDatabase
+    private lateinit var crlScope: CoroutineScope
     private lateinit var lcpService: LicensesService
     private lateinit var assetRetriever: AssetRetriever
 
@@ -68,7 +74,12 @@ class LcpValidationTest {
             httpClient = httpClient,
             context = targetContext
         )
-        val crl = CRLService(httpClient = httpClient, context = targetContext)
+        crlScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val crl = CRLService(
+            httpClient = httpClient,
+            context = targetContext,
+            coroutineScope = crlScope
+        )
         val passphrases = PassphrasesService(repository = passphraseRepository)
 
         assetRetriever = AssetRetriever(
@@ -85,6 +96,12 @@ class LcpValidationTest {
             context = targetContext,
             assetRetriever = assetRetriever
         )
+    }
+
+    @After
+    fun tearDown() {
+        crlScope.cancel()
+        database.close()
     }
 
     @Test
