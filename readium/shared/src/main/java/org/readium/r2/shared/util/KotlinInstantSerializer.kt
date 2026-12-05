@@ -22,7 +22,7 @@ import org.readium.r2.shared.extensions.toInstant
 @InternalReadiumApi
 public object KotlinInstantSerializer : KSerializer<Instant> {
     override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("kotlin.time.Instant", PrimitiveKind.STRING)
+        PrimitiveSerialDescriptor("org.readium.r2.shared.util.KotlinInstantSerializer", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): Instant {
         val string = decoder.decodeString()
