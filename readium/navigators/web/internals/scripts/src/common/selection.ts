@@ -114,8 +114,12 @@ export class SelectionManager {
     try {
       const selection = this.window.getSelection()!
       const range = selection.getRangeAt(0)
+      // Older WebViews do not expose currentCSSZoom.
       const zoom = this.window.document.body.currentCSSZoom
-      return dezoomRect(domRectToRect(range.getBoundingClientRect()), zoom)
+      return dezoomRect(
+        domRectToRect(range.getBoundingClientRect()),
+        Number.isFinite(zoom) && zoom > 0 ? zoom : 1
+      )
     } catch (e) {
       log(e)
       throw e
