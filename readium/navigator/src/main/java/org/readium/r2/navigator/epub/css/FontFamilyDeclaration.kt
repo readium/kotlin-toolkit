@@ -6,6 +6,7 @@
 
 package org.readium.r2.navigator.epub.css
 
+import androidx.annotation.FontRes
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.util.Either
 import org.readium.r2.shared.util.Url
@@ -38,6 +39,19 @@ internal data class FontFamilyDeclaration(
 )
 
 /**
+ * Returns the IDs of the Android resources used as font face sources in these declarations.
+ */
+@ExperimentalReadiumApi
+internal fun List<FontFamilyDeclaration>.androidResourceSourceIds(): List<Int> =
+    flatMap { family ->
+        family.fontFaces.flatMap { fontFace ->
+            fontFace.sources
+                .filterIsInstance<FontFaceSource.AndroidResource>()
+                .map { it.resId }
+        }
+    }
+
+/**
  * An immutable font face declaration.
  */
 @ExperimentalReadiumApi
@@ -48,18 +62,21 @@ internal data class FontFaceDeclaration(
     var fontWeight: Either<FontWeight, ClosedRange<Int>>? = null,
 ) {
 
-    fun links(urlNormalizer: (Url) -> Url): List<String> =
+    fun links(): List<String> =
         sources
+            .filterIsInstance<FontFaceSource.Href>()
             .filter { it.preload }
             .map {
-                """<link rel="preload" href="${urlNormalizer(it.href)}" as="font" crossorigin="" />"""
+                """<link rel="preload" href="${it.href}" as="font" crossorigin="" />"""
             }
 
-    fun toCss(urlNormalizer: (Url) -> Url): String {
+    fun toCss(): String {
         val descriptors = buildMap {
             set("font-family", """"$fontFamily"""")
 
-            val urls = sources.map { urlNormalizer(it.href) }
+            val urls = sources
+                .filterIsInstance<FontFaceSource.Href>()
+                .map { it.href }
             val src = urls.joinToString(", ") { """url("$it")""" }
             set("src", src)
 
@@ -86,13 +103,27 @@ internal data class FontFaceDeclaration(
 /**
  * Represents an individual font file.
  *
- * @param preload Indicates whether this source will be declared for preloading in the HTML using
- * `<link rel="preload">`.
+ * Only [Href] sources are emitted in CSS. [AndroidResource] sources must be resolved to [Href]
+ * sources before the declaration is injected.
  */
-internal data class FontFaceSource(
-    val href: Url,
-    val preload: Boolean = false,
-)
+internal sealed interface FontFaceSource {
+
+    /**
+     * Indicates whether this source will be declared for preloading in the HTML using
+     * `<link rel="preload">`.
+     */
+    val preload: Boolean
+
+    data class Href(
+        val href: Url,
+        override val preload: Boolean = false,
+    ) : FontFaceSource
+
+    data class AndroidResource(
+        @FontRes val resId: Int,
+        override val preload: Boolean = false,
+    ) : FontFaceSource
+}
 
 /**
  * A mutable font family declaration.
@@ -147,7 +178,23 @@ public data class MutableFontFaceDeclaration internal constructor(
      * using `<link rel="preload">`.
      */
     public fun addSource(href: Url, preload: Boolean = false) {
-        this.sources.add(FontFaceSource(href = href, preload = preload))
+        this.sources.add(FontFaceSource.Href(href = href, preload = preload))
+    }
+
+    /**
+     * Add an Android font resource as a source for the font face, for example `R.font.my_font`.
+     *
+     * The navigator serves the resource to the EPUB resources automatically, so it does not need
+     * to be listed in `EpubNavigatorFragment.Configuration.servedAndroidResources`.
+     *
+     * [resId] must identify a font file (such as `.ttf`, `.otf`, `.woff` or `.woff2`), not an XML
+     * font family. A source whose ID does not identify a file-backed resource is ignored.
+     *
+     * @param preload Indicates whether this source will be declared for preloading in the HTML
+     * using `<link rel="preload">`.
+     */
+    public fun addSource(@FontRes resId: Int, preload: Boolean = false) {
+        this.sources.add(FontFaceSource.AndroidResource(resId = resId, preload = preload))
     }
 
     /**

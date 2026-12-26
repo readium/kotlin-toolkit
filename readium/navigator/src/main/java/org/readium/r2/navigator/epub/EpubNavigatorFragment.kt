@@ -59,8 +59,10 @@ import org.readium.r2.navigator.databinding.ReadiumNavigatorViewpagerBinding
 import org.readium.r2.navigator.dummyPublication
 import org.readium.r2.navigator.epub.EpubNavigatorViewModel.RunScriptCommand
 import org.readium.r2.navigator.epub.css.FontFamilyDeclaration
+import org.readium.r2.navigator.epub.css.MutableFontFaceDeclaration
 import org.readium.r2.navigator.epub.css.MutableFontFamilyDeclaration
 import org.readium.r2.navigator.epub.css.RsProperties
+import org.readium.r2.navigator.epub.css.androidResourceSourceIds
 import org.readium.r2.navigator.epub.css.buildFontFamilyDeclaration
 import org.readium.r2.navigator.extensions.normalizeLocator
 import org.readium.r2.navigator.extensions.optRectF
@@ -131,6 +133,7 @@ public class EpubNavigatorFragment internal constructor(
     // Make a copy to prevent the user from modifying the configuration after initialization.
     internal val config: Configuration = configuration.copy().apply {
         servedAssets += "readium/.*"
+        servedAndroidResources += fontFamilyDeclarations.androidResourceSourceIds()
 
         addFontFamilyDeclaration(FontFamily.OPEN_DYSLEXIC) {
             addFontFace {
@@ -152,6 +155,17 @@ public class EpubNavigatorFragment internal constructor(
          */
         @ExperimentalReadiumApi
         var servedAssets: List<String>,
+
+        /**
+         * Android file resource IDs available to EPUB resources under
+         * https://readium_resources/.
+         * Non-file-backed or unknown resource IDs are ignored.
+         *
+         * Android resources used as font face sources with
+         * [MutableFontFaceDeclaration.addSource] are included automatically.
+         */
+        @ExperimentalReadiumApi
+        var servedAndroidResources: List<Int>,
 
         /**
          * Readium CSS reading system settings.
@@ -220,8 +234,10 @@ public class EpubNavigatorFragment internal constructor(
             disablePageTurnsWhileScrolling: Boolean = false,
             selectionActionModeCallback: ActionMode.Callback? = null,
             shouldApplyInsetsPadding: Boolean? = true,
+            servedAndroidResources: List<Int> = emptyList(),
         ) : this(
             servedAssets = servedAssets,
+            servedAndroidResources = servedAndroidResources,
             readiumCssRsProperties = readiumCssRsProperties,
             decorationTemplates = decorationTemplates,
             disablePageTurnsWhileScrolling = disablePageTurnsWhileScrolling,
