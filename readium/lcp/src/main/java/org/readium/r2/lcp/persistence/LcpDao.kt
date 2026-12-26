@@ -15,7 +15,7 @@ internal interface LcpDao {
      * @return Passphrase
      */
     @Query(
-        "SELECT ${Passphrase.PASSPHRASE} FROM ${Passphrase.TABLE_NAME} WHERE ${Passphrase.PROVIDER} = :licenseId"
+        "SELECT ${Passphrase.PASSPHRASE} FROM ${Passphrase.TABLE_NAME} WHERE ${Passphrase.LICENSEID} = :licenseId"
     )
     suspend fun passphrase(licenseId: String): String?
 
