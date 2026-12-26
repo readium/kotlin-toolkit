@@ -106,7 +106,7 @@ public class PublicationOpener(
 
         builder.apply {
             protectionOnCreatePublication()
-            this.onCreatePublication()
+            this@PublicationOpener.onCreatePublication(this)
             onCreatePublication()
         }
 
