@@ -154,7 +154,11 @@ public class EpubParser(
                 recover = { return Try.failure(PublicationParser.ParseError.Reading(it)) }
             )
             .getFirst("rootfiles", Namespaces.OPC)
-            ?.getFirst("rootfile", Namespaces.OPC)
+            ?.get("rootfile", Namespaces.OPC)
+            ?.let { rootfiles ->
+                rootfiles.firstOrNull { it.getAttr("media-type") == "application/oebps-package+xml" }
+                    ?: rootfiles.firstOrNull()
+            }
             ?.getAttr("full-path")
             ?.let { Url.fromEpubHref(it) }
             ?.let { Try.success(it) }
