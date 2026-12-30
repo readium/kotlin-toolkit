@@ -735,7 +735,7 @@ public class EpubNavigatorFragment internal constructor(
 
     private fun RectF.adjustedToViewport(): RectF =
         currentReflowablePageFragment?.paddingTop?.let { topOffset ->
-            RectF(left, top + topOffset, right, bottom)
+            RectF(this).apply { offset(0f, topOffset.toFloat()) }
         } ?: this
 
     // DecorableNavigator
