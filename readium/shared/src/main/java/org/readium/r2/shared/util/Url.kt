@@ -465,35 +465,68 @@ internal fun Url.toURI(): URI =
     // that java.net.URI rejects, such as the [ and ] Chromium leaves unescaped in a
     // path. Percent-encode those instead of throwing, so the result matches the
     // encoded hrefs stored in a publication manifest. A URL that URI already accepts
-    // (including an IPv6 authority) is passed through untouched.
+    // is passed through untouched, and the fallback keeps the authority (including
+    // an IPv6 literal) as it is, encoding only what follows it.
     tryOrNull { URI(toString()) } ?: URI(toString().percentEncodeIllegalUriChars())
 
 private fun String.percentEncodeIllegalUriChars(): String {
-    val illegal = "\"<>\\^`{|}[]"
+    val input = this
+
+    // Keep the scheme and authority untouched, so the brackets of an IPv6
+    // authority (e.g. http://[::1]/...) are not percent-encoded. Only the
+    // path, query and fragment after the authority are encoded.
+    val schemeEnd = input.indexOf("://")
+    val authorityStart = when {
+        input.startsWith("//") -> 2
+        schemeEnd > 0 && input[0].isLetter() &&
+            input.substring(0, schemeEnd).all { it.isLetterOrDigit() || it in "+-." } ->
+            schemeEnd + 3
+        else -> -1
+    }
+    val pathStart = if (authorityStart < 0) {
+        0
+    } else {
+        listOf('/', '?', '#')
+            .map { input.indexOf(it, authorityStart) }
+            .filter { it >= 0 }
+            .minOrNull() ?: input.length
+    }
+    val fragmentStart = input.indexOf('#', pathStart)
+    val queryStart = input.indexOf('?', pathStart)
+        .takeIf { it >= 0 && (fragmentStart < 0 || it < fragmentStart) } ?: -1
+
+    // [ and ] are illegal in the path, but URI accepts them in the query
+    // and fragment, so only encode them in the path.
+    val pathIllegal = "\"<>\\^`{|}[]"
+    val suffixIllegal = "\"<>\\^`{|}"
+
     fun isHex(c: Char) = c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
 
-    return buildString(length) {
-        var i = 0
-        while (i < this@percentEncodeIllegalUriChars.length) {
-            val c = this@percentEncodeIllegalUriChars[i]
+    return buildString(input.length) {
+        append(input, 0, pathStart)
+        var i = pathStart
+        while (i < input.length) {
+            val c = input[i]
+            val inSuffix = (queryStart >= 0 && i > queryStart) ||
+                (fragmentStart >= 0 && i > fragmentStart)
+            val illegal = if (inSuffix) suffixIllegal else pathIllegal
             val isBarePercent = c == '%' &&
-                (i + 2 >= length ||
-                    !isHex(this@percentEncodeIllegalUriChars[i + 1]) ||
-                    !isHex(this@percentEncodeIllegalUriChars[i + 2]))
-            if (c.code in 0x21..0x7E && c !in illegal && !isBarePercent) {
+                (i + 2 >= input.length || !isHex(input[i + 1]) || !isHex(input[i + 2]))
+            val isExtraFragmentHash = fragmentStart >= 0 && i > fragmentStart && c == '#'
+            if (c.code in 0x21..0x7E && c !in illegal && !isBarePercent && !isExtraFragmentHash) {
                 append(c)
                 i++
             } else {
                 // Encode a surrogate pair as one code point.
                 val end = if (
-                    c.isHighSurrogate() && i + 1 < length &&
-                    this@percentEncodeIllegalUriChars[i + 1].isLowSurrogate()
+                    c.isHighSurrogate() && i + 1 < input.length &&
+                    input[i + 1].isLowSurrogate()
                 ) {
                     i + 2
                 } else {
                     i + 1
                 }
-                for (byte in substring(i, end).toByteArray(Charsets.UTF_8)) {
+                for (byte in input.substring(i, end).toByteArray(Charsets.UTF_8)) {
                     append('%')
                     append(byte.toInt().and(0xFF).toString(16).uppercase().padStart(2, '0'))
                 }
