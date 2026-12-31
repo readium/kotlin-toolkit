@@ -461,7 +461,47 @@ public fun Url.toUri(): Uri =
     uri
 
 internal fun Url.toURI(): URI =
-    URI(toString())
+    // URLs built from an Android Uri (e.g. a WebView request) can contain characters
+    // that java.net.URI rejects, such as the [ and ] Chromium leaves unescaped in a
+    // path. Percent-encode those instead of throwing, so the result matches the
+    // encoded hrefs stored in a publication manifest. A URL that URI already accepts
+    // (including an IPv6 authority) is passed through untouched.
+    tryOrNull { URI(toString()) } ?: URI(toString().percentEncodeIllegalUriChars())
+
+private fun String.percentEncodeIllegalUriChars(): String {
+    val illegal = "\"<>\\^`{|}[]"
+    fun isHex(c: Char) = c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
+    return buildString(length) {
+        var i = 0
+        while (i < this@percentEncodeIllegalUriChars.length) {
+            val c = this@percentEncodeIllegalUriChars[i]
+            val isBarePercent = c == '%' &&
+                (i + 2 >= length ||
+                    !isHex(this@percentEncodeIllegalUriChars[i + 1]) ||
+                    !isHex(this@percentEncodeIllegalUriChars[i + 2]))
+            if (c.code in 0x21..0x7E && c !in illegal && !isBarePercent) {
+                append(c)
+                i++
+            } else {
+                // Encode a surrogate pair as one code point.
+                val end = if (
+                    c.isHighSurrogate() && i + 1 < length &&
+                    this@percentEncodeIllegalUriChars[i + 1].isLowSurrogate()
+                ) {
+                    i + 2
+                } else {
+                    i + 1
+                }
+                for (byte in substring(i, end).toByteArray(Charsets.UTF_8)) {
+                    append('%')
+                    append(byte.toInt().and(0xFF).toString(16).uppercase().padStart(2, '0'))
+                }
+                i = end
+            }
+        }
+    }
+}
 
 public fun URL.toUrl(): Url? =
     Url(toUri())

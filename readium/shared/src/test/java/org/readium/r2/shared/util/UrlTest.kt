@@ -377,6 +377,24 @@ class UrlTest {
     }
 
     @Test
+    fun relativizeUrlWithBracketsInPath() {
+        // WebView request URLs are built from an Android Uri, which leaves [ and ]
+        // unescaped in the path. Relativizing one must not throw, and must produce
+        // the percent-encoded href used in the publication manifest.
+        val base = AbsoluteUrl("https://readium_package/")!!
+        val url = Uri.parse("https://readium_package/OEBPS/image/Kazuo_[Never].jpg")
+            .toAbsoluteUrl()!!
+        assertEquals(
+            Url("OEBPS/image/Kazuo_%5BNever%5D.jpg")!!,
+            base.relativize(url)
+        )
+        assertEquals(
+            Url("https://readium_package/image%5B1%5D.jpg")!!,
+            base.resolve(RelativeUrl(Uri.parse("image[1].jpg"))!!)
+        )
+    }
+
+    @Test
     fun fromFile() {
         assertEquals(AbsoluteUrl(Uri.parse("file:///tmp/test.txt")), File("/tmp/test.txt").toUrl(isDirectory = false))
     }
