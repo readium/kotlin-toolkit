@@ -377,6 +377,72 @@ class UrlTest {
     }
 
     @Test
+    fun relativizeUrlWithBracketsInPath() {
+        // WebView request URLs are built from an Android Uri, which leaves [ and ]
+        // unescaped in the path. Relativizing one must not throw, and must produce
+        // the percent-encoded href used in the publication manifest.
+        val base = AbsoluteUrl("https://readium_package/")!!
+        val url = Uri.parse("https://readium_package/OEBPS/image/Kazuo_[Never].jpg")
+            .toAbsoluteUrl()!!
+        assertEquals(
+            Url("OEBPS/image/Kazuo_%5BNever%5D.jpg")!!,
+            base.relativize(url)
+        )
+        assertEquals(
+            Url("https://readium_package/image%5B1%5D.jpg")!!,
+            base.resolve(RelativeUrl(Uri.parse("image[1].jpg"))!!)
+        )
+    }
+
+    @Test
+    fun relativizeUrlWithEscapesAndBracketsInPath() {
+        // Existing valid escapes must not be double-encoded when another
+        // character in the path needs encoding, and a bare % must be encoded.
+        val base = AbsoluteUrl("https://readium_package/")!!
+        val url = Uri.parse("https://readium_package/OEBPS/my%20file%2Fname[1].jpg")
+            .toAbsoluteUrl()!!
+        assertEquals(
+            Url("OEBPS/my%20file%2Fname%5B1%5D.jpg")!!,
+            base.relativize(url)
+        )
+        assertEquals(
+            Url("https://readium_package/%5Bcover%5D.jpg")!!,
+            base.resolve(RelativeUrl(Uri.parse("[cover].jpg"))!!)
+        )
+        assertEquals(
+            Url("https://readium_package/100%25.jpg")!!,
+            base.resolve(RelativeUrl(Uri.parse("100%.jpg"))!!)
+        )
+    }
+
+    @Test
+    fun relativizeIpv6UrlWithBracketsInPath() {
+        // The brackets of an IPv6 authority are valid and must be kept when
+        // the path needs encoding.
+        val base = AbsoluteUrl("http://[::1]/")!!
+        val url = Uri.parse("http://[::1]/image[1].jpg").toAbsoluteUrl()!!
+        assertEquals(Url("image%5B1%5D.jpg")!!, base.relativize(url))
+        assertEquals(
+            Url("http://[::1]/image%5B1%5D.jpg")!!,
+            base.resolve(RelativeUrl(Uri.parse("image[1].jpg"))!!)
+        )
+    }
+
+    @Test
+    fun relativizeUrlWithUnicodeQueryAndFragment() {
+        // A supplementary Unicode character is encoded as one code point, and
+        // the query and fragment are preserved as they are.
+        val base = AbsoluteUrl("https://readium_package/")!!
+        val url = Uri.parse(
+            "https://readium_package/image\uD83D\uDE00[1].jpg?x=a%20b&y=[2]#frag%20ment"
+        ).toAbsoluteUrl()!!
+        assertEquals(
+            Url("image%F0%9F%98%80%5B1%5D.jpg?x=a%20b&y=[2]#frag%20ment")!!,
+            base.relativize(url)
+        )
+    }
+
+    @Test
     fun fromFile() {
         assertEquals(AbsoluteUrl(Uri.parse("file:///tmp/test.txt")), File("/tmp/test.txt").toUrl(isDirectory = false))
     }
